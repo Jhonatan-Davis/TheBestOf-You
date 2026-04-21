@@ -140,7 +140,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["montar_dieta"])) {
         
         // Finaliza conexão e redireciona (FORA DO LOOP para garantir que salvou todos)
         $conexao->close();
-        header("Location: ../montagem_dieta/montagem_dieta.php?action=gerar_nova");
+        header("Location: ../montagem_dieta/montagem_dieta.php?action=gerar_nova=1");
         exit();
     }
     
