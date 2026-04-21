@@ -223,20 +223,32 @@ $dieta_html = $Parsedown->text($dieta);
         
         <div class="dieta"><?= $dieta_html ?></div>
 
-        <div class="botoes">
-            <form method="post" id="formSalvar">
-                <input type="hidden" name="salvar_dieta" value="1">
-                <input type="hidden" name="id_dieta" value="<?= $id_dieta ?>">
-                <input type="hidden" name="dieta_conteudo" value="<?= htmlspecialchars($dieta, ENT_QUOTES) ?>">
-                <input type="hidden" name="objetivo" value="<?= htmlspecialchars($objetivo, ENT_QUOTES) ?>">
-                <input type="hidden" name="refeicoes" value="<?= $refeicoes ?>">
-                <button type="submit" class="salvar" id="btnSalvar"><i class="fas fa-arrow-right"></i> Avançar</button>
-            </form>
+       <div class="botoes">
+        <form method="post" id="formSalvar">
+            <input type="hidden" name="salvar_dieta" value="1">
+            <input type="hidden" name="id_dieta" value="<?= $id_dieta ?>">
+            <input type="hidden" name="dieta_conteudo" value="<?= htmlspecialchars($dieta, ENT_QUOTES) ?>">
+            <input type="hidden" name="objetivo" value="<?= htmlspecialchars($objetivo, ENT_QUOTES) ?>">
+            <input type="hidden" name="refeicoes" value="<?= $refeicoes ?>">
+            <button type="submit" class="salvar" id="btnSalvar">
+                <i class="fas fa-arrow-right"></i> Avançar
+            </button>
+        </form>
 
-            <form method="get" id="formGerar">
-                <input type="hidden" name="gerar_nova" value="1">
-                <button type="submit" class="outra" id="btnGerarOutra"><i class="fas fa-sync-alt"></i> Gerar outra dieta</button>
-            </form>
+        <form method="get" id="formGerar">
+            <input type="hidden" name="gerar_nova" value="1">
+            <button type="submit" class="outra" id="btnGerarOutra">
+                <i class="fas fa-sync-alt"></i> Gerar outra dieta
+            </button>
+        </form>
+
+        <?php
+        $texto_para_pdf = $dieta;
+        if (!empty($texto_para_pdf)): ?>
+            <a href="../dieta/gerar_pdf_dieta.php?dieta=<?= urlencode($texto_para_pdf); ?>" class="botao-pdf">
+                <i class="fas fa-file-pdf"></i> Gerar PDF da Dieta
+            </a>
+        <?php endif; ?>
         </div>
 
         <div id="spinner" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; justify-content:center; align-items:center;">
