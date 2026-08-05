@@ -1,5 +1,6 @@
 {
     "require": {
-        "setasign/tfpdf": "^1.33"
+        "setasign/tfpdf": "^1.33",
+        "vlucas/phpdotenv": "^5.6"
     }
 }
