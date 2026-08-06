@@ -1,5 +1,4 @@
 <?php
-// --- CONFIGURAÇÃO E INICIALIZAÇÃO ---
 session_start();
 
 use PHPMailer\PHPMailer\PHPMailer;
@@ -10,13 +9,10 @@ include('../../conexao.php');
 
 $modo = 'solicitar';
 $mensagem_feedback = '';
-$tipo_mensagem = 'success'; // 'success' ou 'error'
+$tipo_mensagem = 'success'; 
 $token_valido = false;
 $token_from_url = '';
 
-// --- ROTEADOR PRINCIPAL: Decide o que fazer com base na requisição ---
-
-// 1. Processar o envio da NOVA SENHA (via POST)
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['token'], $_POST['senha'], $_POST['confirma_senha'])) {
     $modo = 'redefinir';
     $token = $_POST['token'];
@@ -163,18 +159,15 @@ elseif ($_SERVER["REQUEST_METHOD"] == "GET" && isset($_GET['token'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gerenciar Senha</title>
-    <!-- Links para Fontes e Ícones -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <!-- Link para o CSS externo -->
     <link rel="stylesheet" href="gerenciar_senha.css?v=2">
 </head>
 <body>
 
 <div class="form-container">
-    <!-- HTML do Spinner -->
     <div class="spinner-overlay" id="spinner-overlay">
         <div class="spinner"></div>
     </div>
@@ -183,12 +176,10 @@ elseif ($_SERVER["REQUEST_METHOD"] == "GET" && isset($_GET['token'])) {
         <i class="fas fa-arrow-left"></i>
     </a>
 
-    <?php // --- LÓGICA DE EXIBIÇÃO --- ?>
 
     <?php if ($modo === 'solicitar'): ?>
         <h1>Recuperar Senha</h1>
         <p>Digite seu e-mail para receber um link de redefinição.</p>
-        <!-- ID adicionado ao formulário para o JavaScript -->
         <form action="gerenciar_senha.php" method="POST" id="solicitar-form">
             <div class="input-container">
                 <i class="fas fa-envelope"></i>
@@ -226,17 +217,13 @@ elseif ($_SERVER["REQUEST_METHOD"] == "GET" && isset($_GET['token'])) {
 
 </div>
 
-<!-- JavaScript para controlar o Spinner -->
 <script>
     const solicitarForm = document.getElementById('solicitar-form');
     const spinnerOverlay = document.getElementById('spinner-overlay');
 
-    // Adiciona o listener apenas se o formulário de solicitação existir na página
     if (solicitarForm) {
         solicitarForm.addEventListener('submit', function(event) {
             const emailInput = solicitarForm.querySelector('input[name="email"]');
-            
-            // Valida se o email não está vazio para exibir o spinner
             if (emailInput.value.trim() !== '') {
                 if(spinnerOverlay) {
                    spinnerOverlay.style.display = 'flex';
