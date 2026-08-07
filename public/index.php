@@ -47,6 +47,10 @@ switch ($uri) {
         require_once __DIR__ . '/../app/views/treino/treino.php';
         break;
 
+    case '/usuario':
+        require_once __DIR__ . '/../app/views/usuario/usuario.php';
+        break;
+
     default:
         http_response_code(404);
         echo "Página não encontrada!";

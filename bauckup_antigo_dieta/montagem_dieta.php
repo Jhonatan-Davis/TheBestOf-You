@@ -128,7 +128,7 @@ if (!isset($_SESSION['dieta_temp']) || (isset($_GET['gerar_nova']) && $_GET['ger
     ";
 
     $apiKey = '';
-    $url = "https://api.deepseek.com/chat/completions";
+    $url = "";
 
     $data = [
         'model' => 'deepseek-chat',

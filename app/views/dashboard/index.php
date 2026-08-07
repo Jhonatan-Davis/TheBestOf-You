@@ -128,7 +128,7 @@ if (isset($conexao) && $conexao && $id_usuario) {
         <div class="site-name">TheBestOF-You</div>
 
         <nav class="nav-links">
-            <a href="/dieta">Dieta</a>
+            <a href="/usuario">Dieta</a>
             <a href="/treino">Treino</a>
             <a href="/evolucao">Evolução</a>
         </nav>
