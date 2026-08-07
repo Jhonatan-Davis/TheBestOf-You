@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
+require_once __DIR__ . '/../../controllers/evolucaoController.php';
 
 use Dotenv\Dotenv;
 use GuzzleHttp\Client;
@@ -16,6 +17,12 @@ if (file_exists($diretorio_raiz . '/.env')) {
 
 if (!isset($_SESSION['usuario'])) {
     header("Location: /login");
+    exit();
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $controller = new EvolucaoController();
+    $controller->salvar();
     exit();
 }
 
@@ -98,26 +105,6 @@ if (!empty($secret_key) && !empty($usuario_id)) {
 $datasGrafico = json_encode($datas);
 $pesosGrafico = json_encode($pesos);
 $objetivosGrafico = json_encode($objetivos);
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['excluir_evolucao']) && !empty($secret_key)) {
-    $id_excluir = intval($_POST['excluir_evolucao']);
-    try {
-        $client = new Client([
-            'timeout' => 3.0,
-            'headers' => [
-                'apikey'        => $secret_key,
-                'Authorization' => 'Bearer ' . $secret_key,
-                'Content-Type'  => 'application/json'
-            ]
-        ]);
-        $endpoint = $supabase_url . '/rest/v1/evolucao?id_evolucao=eq.' . $id_excluir . '&id_usuario=eq.' . urlencode($usuario_id);
-        $client->delete($endpoint);
-    } catch (\Exception $e) {
-    }
-
-    header("Location: /evolucao");
-    exit();
-}
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -185,174 +172,114 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['excluir_evolucao']) &
     <div class="container py-5">
         <h1 class="mb-4">Seção de Evolução</h1><br>
 
+        <?php
+        $ultimo_objetivo = !empty($evolucoes) ? end($evolucoes)['objetivo'] : '';
+        ?>
+
         <div class="card mb-5">
-            <div class="card-header fw-bold">
-                Registrar Nova Evolução
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                <span>Registrar Nova Evolução</span>
             </div>
             <div class="card-body">
-                <form method="POST" action="processar_evolucao.php" enctype="multipart/form-data" id="formEvolucao">
+                <form method="POST" action="/evolucao" enctype="multipart/form-data" id="formEvolucao">
                     <input type="hidden" name="id_evolucao" id="id_evolucao">
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="peso" class="form-label">Peso Atual (kg)</label>
-                            <input type="number" name="peso" id="peso" class="form-control" step="0.1" required>
+
+                    <ul class="nav nav-tabs mb-4" id="abaEvolucao" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="geral-tab" data-bs-toggle="tab" data-bs-target="#aba-geral" type="button" role="tab" aria-controls="aba-geral" aria-selected="true">
+                                <i class="fas fa-weight-scale me-2"></i>Dados Gerais
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="medidas-tab" data-bs-toggle="tab" data-bs-target="#aba-medidas" type="button" role="tab" aria-controls="aba-medidas" aria-selected="false">
+                                <i class="fas fa-ruler-combined me-2"></i>Medidas Corporais
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="conteudoAbaEvolucao">
+                        <div class="tab-pane fade show active" id="aba-geral" role="tabpanel" aria-labelledby="geral-tab">
+                            <div class="row g-3">
+                                <div class="col-12 col-md-6">
+                                    <label for="peso" class="form-label">Peso Atual (kg)</label>
+                                    <input type="number" name="peso" id="peso" class="form-control" step="0.1" required>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label for="tempo_dieta" class="form-label">Tempo de Dieta</label>
+                                    <input type="text" name="tempo_dieta" id="tempo_dieta" class="form-control" placeholder="Ex: 2 semanas, 1 mês">
+                                </div>
+                                <div class="col-12">
+                                    <label for="objetivo" class="form-label">Objetivo Atual</label>
+                                    <div class="input-group">
+                                        <input type="text" name="objetivo" id="objetivo" class="form-control" value="<?= htmlspecialchars($ultimo_objetivo) ?>" placeholder="Ex: Bulking, Cutting" readonly required>
+                                        <button class="btn btn-outline-secondary" type="button" id="btnEditarObjetivo" onclick="alternarEdicaoObjetivo()">
+                                            <i class="fas fa-pencil-alt" id="iconeLapis"></i>
+                                        </button>
+                                    </div>
+                                    <small class="text-muted">O objetivo é preenchido com o seu último registro. Clique no lápis para alterar.</small>
+                                </div>
+                                <div class="col-12">
+                                    <label for="imagem" class="form-label">Anexar Imagem (opcional)</label>
+                                    <input type="file" name="imagem[]" id="imagem" class="form-control" multiple accept="image/*">
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="tempo_dieta" class="form-label">Tempo de Dieta</label>
-                            <input type="text" name="tempo_dieta" id="tempo_dieta" class="form-control" placeholder="Ex: 2 semanas, 1 mês">
+
+                        <div class="tab-pane fade" id="aba-medidas" role="tabpanel" aria-labelledby="medidas-tab">
+                            <div class="row g-3">
+                                <div class="col-6 col-md-4 col-lg-3">
+                                    <label for="medida_cintura" class="form-label">Cintura (cm)</label>
+                                    <input type="number" step="0.1" name="medida_cintura" id="medida_cintura" class="form-control" placeholder="0.0">
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-3">
+                                    <label for="medida_quadril" class="form-label">Quadril (cm)</label>
+                                    <input type="number" step="0.1" name="medida_quadril" id="medida_quadril" class="form-control" placeholder="0.0">
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-3">
+                                    <label for="medida_braco" class="form-label">Braço (cm)</label>
+                                    <input type="number" step="0.1" name="medida_braco" id="medida_braco" class="form-control" placeholder="0.0">
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-3">
+                                    <label for="medida_coxa" class="form-label">Coxa (cm)</label>
+                                    <input type="number" step="0.1" name="medida_coxa" id="medida_coxa" class="form-control" placeholder="0.0">
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-3">
+                                    <label for="medida_torax" class="form-label">Tórax (cm)</label>
+                                    <input type="number" step="0.1" name="medida_torax" id="medida_torax" class="form-control" placeholder="0.0">
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-3">
+                                    <label for="medida_panturrilha" class="form-label">Panturrilha (cm)</label>
+                                    <input type="number" step="0.1" name="medida_panturrilha" id="medida_panturrilha" class="form-control" placeholder="0.0">
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label for="objetivo" class="form-label">Objetivo</label>
-                        <input type="text" name="objetivo" id="objetivo" class="form-control" placeholder="Ex: bulking, cutting">
-                    </div>
-                    <div class="mb-3">
-                        <label for="imagem" class="form-label">Anexar Imagem (opcional)</label>
-                        <input type="file" name="imagem[]" id="imagem" class="form-control" multiple accept="image/*">
-                    </div>
-                    <div class="mt-4">
-                        <button type="submit" name="atualizar" class="btn btn-success">Salvar</button>
+
+                    <div class="mt-4 text-end">
+                        <button type="submit" name="atualizar" class="btn btn-success px-4">Salvar Registros</button>
                     </div>
                 </form>
             </div>
         </div>
-
-        <div class="card mb-5">
-            <div class="card-header"> Acompanhamento de Peso </div>
-            <div class="card-body">
-                <div style="position: relative; height: 350px; width: 90%; margin: auto;">
-                    <canvas id="graficoPeso"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <div class="container py-5">
-            <h3>Histórico de Evolução</h3><br>
-            <table class="table table-bordered">
-                 <thead> 
-                    <tr> 
-                        <th>Tempo de Dieta</th> 
-                        <th>Objetivo</th> 
-                        <th>Peso (kg)</th> 
-                        <th>Perda/Ganho (kg)</th> 
-                        <th>Ações</th> 
-                    </tr> 
-                </thead>
-                <tbody>
-                    <?php if (empty($evolucoes)): ?>
-                        <tr>
-                            <td colspan="5" class="text-center text-muted">Nenhum registro de evolução encontrado.</td>
-                        </tr>
-                    <?php else: ?>
-                        <?php $objetivo_anterior = ''; foreach ($evolucoes as $registro): if ($objetivo_anterior !== '' && $registro['objetivo'] !== $objetivo_anterior): ?> <tr style="background-color: #ccc;"> <td colspan="5"></td> </tr> <?php endif; ?>
-                        <tr> 
-                            <td><?= htmlspecialchars($registro['tempo_dieta']) ?></td> 
-                            <td><?= htmlspecialchars($registro['objetivo']) ?></td> 
-                            <td><?= htmlspecialchars($registro['peso']) ?></td> 
-                            <td><?= htmlspecialchars($registro['diferenca']) ?> kg</td> 
-                            <td> 
-                                <button class="btn btn-success btn-sm me-2" title="Alterar" onclick="preencherFormularioEdicao(<?= $registro['id_evolucao'] ?>, '<?= htmlspecialchars($registro['peso'], ENT_QUOTES) ?>', '<?= htmlspecialchars($registro['tempo_dieta'], ENT_QUOTES) ?>', '<?= htmlspecialchars($registro['objetivo'], ENT_QUOTES) ?>')">
-                                    <i class="fas fa-pen-to-square"></i>
-                                </button> 
-                                <form method="POST" onsubmit="return confirm('Deseja realmente excluir esta evolução?')" style="display: inline;"> 
-                                    <input type="hidden" name="excluir_evolucao" value="<?= $registro['id_evolucao'] ?>"> 
-                                    <button type="submit" class="btn btn-danger btn-sm" title="Excluir">
-                                        <i class="fas fa-trash"></i>
-                                    </button> 
-                                </form> 
-                            </td> 
-                        </tr>
-                        <?php $objetivo_anterior = $registro['objetivo']; ?>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="container py-4">
-            <h3 class="text-center mb-3" style="font-size: 2rem;">Imagens da Evolução</h3>
-            <p class="text-center text-muted mb-5"> Para adicionar novas imagens em um período já existente, clique em <strong>"Alterar"</strong> e selecione as novas imagens. </p>
-            
-            <div class="d-flex flex-wrap justify-content-center gap-3">
-            <?php if (!empty($imagens_detalhadas)): ?>
-                <?php foreach ($imagens_detalhadas as $img_data): ?>
-                    <div class="card evolution-image-card">
-                        <img src="<?= htmlspecialchars($img_data['caminho_imagem']) ?>" class="card-img-top" alt="Imagem evolução">
-                        <div class="card-body">
-                            <h5 class="card-title"><?= htmlspecialchars($img_data['objetivo']) ?></h5>
-                            <p class="card-text">Tempo: <?= htmlspecialchars($img_data['tempo_dieta']) ?></p>
-                            <p class="card-text">Peso: <?= htmlspecialchars($img_data['peso']) ?> kg</p>
-                            <form method="POST" action="remover_imagem.php" onsubmit="return confirm('Deseja realmente remover esta imagem?')" style="display: inline-block;">
-                                <input type="hidden" name="id_usuario" value="<?= htmlspecialchars($usuario_id) ?>">
-                                <input type="hidden" name="imagem" value="<?= htmlspecialchars($img_data['caminho_imagem']) ?>">
-                                <button type="submit" class="btn btn-danger btn-sm mt-2" title="Remover Imagem">
-                                    <i class="fas fa-trash-alt"></i> Remover Imagem
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <p class="text-center text-muted">Nenhuma imagem de evolução cadastrada ainda.</p>
-            <?php endif; ?>
-            </div> 
-        </div>
     </div>
 
-<script> 
-function preencherFormularioEdicao(id, peso, tempo, objetivo) { 
-    document.getElementById("id_evolucao").value = id; 
-    document.getElementById("peso").value = peso; 
-    document.getElementById("tempo_dieta").value = tempo; 
-    document.getElementById("objetivo").value = objetivo; 
-    window.scrollTo({ top: 0, behavior: 'smooth' }); 
-} 
-</script>
-
 <script>
-document.addEventListener("DOMContentLoaded", function() {
-    const datas = <?= $datasGrafico ?>;
-    const pesos = <?= $pesosGrafico ?>;
-    const objetivos = <?= $objetivosGrafico ?>;
-    if (datas.length >= 2) {
-        const ctx = document.getElementById('graficoPeso').getContext('2d');
-        new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: datas,
-                datasets: [{
-                    label: 'Peso (kg)',
-                    data: pesos,
-                    borderColor: '#2e8b57',
-                    backgroundColor: 'rgba(46, 139, 87, 0.1)',
-                    fill: true,
-                    tension: 0.2
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                const pesoLabel = `Peso: ${context.parsed.y} kg`;
-                                const index = context.dataIndex;
-                                const objetivoLabel = `Objetivo: ${objetivos[index]}`;
-                                return [pesoLabel, objetivoLabel];
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    y: { beginAtZero: false, title: { display: true, text: 'Peso (kg)' } },
-                    x: { title: { display: true, text: 'Data do Registro' } }
-                }
-            }
-        });
+function alternarEdicaoObjetivo() {
+    const inputObjetivo = document.getElementById('objetivo');
+    const icone = document.getElementById('iconeLapis');
+    
+    if (inputObjetivo.hasAttribute('readonly')) {
+        inputObjetivo.removeAttribute('readonly');
+        inputObjetivo.focus();
+        icone.classList.remove('fa-pencil-alt');
+        icone.classList.add('fa-check');
+    } else {
+        inputObjetivo.setAttribute('readonly', 'readonly');
+        icone.classList.remove('fa-check');
+        icone.classList.add('fa-pencil-alt');
     }
-});
+}
 </script>
-
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
