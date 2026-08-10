@@ -99,7 +99,7 @@
         </div>
 
     </form>
-    <script src="script.js"></script>
+    <script src="/assets/js/usuario.js"></script>
 </body>
 
 </html>

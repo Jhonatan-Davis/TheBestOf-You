@@ -48,7 +48,9 @@ switch ($uri) {
         break;
 
     case '/usuario':
-        require_once __DIR__ . '/../app/views/usuario/usuario.php';
+        require_once __DIR__ . '/../app/controllers/UsuarioController.php';
+        $controllerUsuario = new UsuarioController();
+        $controllerUsuario->processarUsuario();
         break;
 
     default:

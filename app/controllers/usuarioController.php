@@ -1,15 +1,19 @@
-//RECEBE OS DADOS DO FORMULARIO DE USUARIO E FAZ A MATEMATICA DO TMB E DO GET SALVANDO NO BANCO;
-    <?php
-    require_once __DIR__ . '/../config/supabase.php';
-    use GuzzleHttp\Client;
+<?php
+require_once __DIR__ . '/../config/supabase.php';
+use GuzzleHttp\Client;
 
-    if(!isset($_SESSION['usuario_id'])){
-        header("Location: /login");
-        exit();
-    }
+    class UsuarioController {
+    public function processarUsuario() {
+   if(session_status() === PHP_SESSION_NONE) {
+        session_start();
+        }
 
-    $usuario_id = $_SESSION['usuario_id'];
-    $sql = "SELECT nome FROM usuario WHERE usuario_id = '$usuario_id'";
+        $usuario_id = $_SESSION['usuario'] -> id ?? null;
+
+        if(!$usuario_id){
+            header("Location: /login");
+            exit();
+        }
 
     if (isset($_POST['calcular'])) {
 
@@ -89,10 +93,6 @@
         $mb = $_POST['mb'];
         $tmb_total = $_POST['tmb_total'];
 
-        $prot_necessarias = 0;
-        $carbo_necessarias = 0;
-        $gord_necessarias = 0;
-
 
         if ($objetivo == 'cutting') {
             $prot_necessarias  = round($peso * 1.8, 2);
@@ -113,18 +113,14 @@
         }
 
         $dadosParaSalvar = [
-            'peso' => $peso,
-            'altura' => $altura,
-            'idade' => $idade,
-            'sexo' => $sexo,
-            'protocolo' => $protocolo,
-            'nivel_atv_fisica' => $nivel_atv,
-            'objetivo' => $objetivo,
-            'mb' => $mb,
-            'tmb_total' => $tmb_total,
-            'prot_necessarias' => $prot_necessarias,
-            'carbo_necessarias' => $carbo_necessarias,
-            'gord_necessarias' => $gord_necessarias,
+                'peso'                 => $peso,
+                'altura'               => $altura,
+                'idade'                => $idade,
+                'sexo'                 => $sexo,
+                'nivel_ativ_fisica'    => $nivel_atv,
+                'metabolismo_basal'    => $mb,
+                'gasto_calorico_total' => $tmb_total,
+                'updated_at'           => date('c')
         ];
 
         $data_inicio = date('Y-m-d');
@@ -146,7 +142,7 @@
             ]
         ]);
 
-        $endpoint = $supabase_url . '/rest/v1/usuario?usuario_id=eq.' . $usuario_id;
+        $endpoint = $supabase_url . '/rest/v1/usuario?id_usuario=eq.' . $usuario_id;
         $response = $client->patch($endpoint, ['json' => $dadosParaSalvar]);
 
         $statusCode = $response->getStatusCode();
@@ -167,7 +163,10 @@
         echo "<h1>Erro Geral:</h1>";
         echo "<pre>" . htmlspecialchars($e->getMessage()) . "</pre>";
         exit();
+            }
+        }
+        }
+        require_once __DIR__ . '/../views/usuario/usuario.php';
     }
 }
-    }
     ?>

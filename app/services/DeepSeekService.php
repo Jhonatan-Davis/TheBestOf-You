@@ -11,7 +11,6 @@ class DeepSeekService {
     private string $apiurl;
 
     public function __construct() {
-        // Carrega o .env ANTES de tentar ler as variáveis de ambiente
         $dotenv = Dotenv::createImmutable(dirname(__DIR__, 2));
         $dotenv->safeLoad();
 
@@ -19,8 +18,37 @@ class DeepSeekService {
         $this->apiurl = $_ENV['DEEPSEEK_API_URL'] ?? 'https://api.deepseek.com/v1/chat/completions';
     }
 
+    public function montarPromptDieta(array $dadosUsuario, array $alimentosEscolhidos = [], int $numRefeicoes = 4): string 
+    {
+        $alimentosStr = !empty($alimentosEscolhidos) 
+            ? implode(', ', $alimentosEscolhidos) 
+            : 'Sem preferência específica (utilizar alimentos variados e saudáveis)';
+
+        return "
+    Atue como um nutricionista esportivo de alto nível e monte um plano alimentar personalizado com base nos seguintes dados:
+
+    ### 🎯 PERFIL E METAS DO USUÁRIO
+    - **Objetivo Principal:** {$dadosUsuario['objetivo']}
+    - **Meta Calórica Diária:** {$dadosUsuario['tmb_total']} kcal
+    - **Proteínas Alvo:** {$dadosUsuario['prot_necessarias']}g
+    - **Carboidratos Alvo:** {$dadosUsuario['carbo_necessarias']}g
+    - **Gorduras Alvo:** {$dadosUsuario['gord_necessarias']}g
+    - **Número de Refeições Desejado:** {$numRefeicoes}
+    - **Alimentos Preferenciais:** {$alimentosStr}
+
+    ---
+
+    ### 📋 REGRAS RÍGIDAS DE MONTAGEM E FORMATAÇÃO:
+    1. **Divisão de Refeições:** Distribua os macronutrientes totais igualmente ou de forma lógica entre as {$numRefeicoes} refeições (ex: Café da Manhã, Almoço, Lanche, Jantar).
+    2. **Precisão de Macros:** A soma de todas as refeições DEVE bater o mais próximo possível das metas diárias informadas.
+    3. **Formato Obrigatório:** Retorne **Apenas** a tabela final formatada em Markdown com as seguintes colunas exatas:
+    | Refeição | Alimentos / Descrição | Quantidade (g/ml) | Calorias (kcal) | Proteínas (g) | Carboidratos (g) | Gorduras (g) |
+    4. **Resumo Final:** No rodapé da tabela, adicione uma linha de **TOTAL** somando as calorias e os macronutrientes da dieta completa.
+    5. **Avisos:** Não adicione introduções, saudações ou explicações fora da tabela.
+    ";
+    }
+
     public function enviarPrompt(string $prompt): string {
-        // Define as regras de comportamento do sistema e insere o prompt do usuário
         $payload = [
             'model' => 'deepseek-chat',
             'messages' => [
